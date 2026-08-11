@@ -76,6 +76,30 @@ When you manually focus the matching pane in Herdr while the configured terminal
 
 If the pane was already active when the notification arrived, returning to that terminal removes it within a few seconds.
 
+### Mute one pane
+
+Set display-only pane metadata before starting or prompting a background worker:
+
+```bash
+herdr pane report-metadata "$PANE_ID" \
+  --source herdr-team \
+  --token herdr-focus-notify=off
+```
+
+The plugin skips desktop notifications for that pane. Herdr still publishes its agent state changes, so `herdr agent wait` continues to wake a coordinator. Leave the coordinator pane untagged.
+
+Clear the token with the same metadata source to restore notifications:
+
+```bash
+herdr pane report-metadata "$PANE_ID" \
+  --source herdr-team \
+  --clear-token herdr-focus-notify
+```
+
+The values `0`, `false`, `no`, and `off` mute notifications. If the plugin cannot read pane metadata, it sends the notification. The `--test` action ignores pane metadata so it can always test the full notification pipeline.
+
+The token belongs to the current pane and Herdr server. Closing the pane clears it, and session snapshots do not restore it. Tag replacement or restored worker panes again before prompting them.
+
 ## Optional settings
 
 There are six supported settings, but you normally need only `HERDR_FOCUS_NOTIFY_ACTIVATE_APP`. Everything else has a working default.

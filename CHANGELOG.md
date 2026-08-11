@@ -4,7 +4,9 @@ All notable changes to `herdr-focus-notify` are documented here.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Allow individual panes to suppress desktop notifications through a false-like `herdr-focus-notify` metadata token without changing Herdr agent state or wait events.
 
 ## [0.3.8] - 2026-08-08
 

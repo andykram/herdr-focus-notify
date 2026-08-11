@@ -70,6 +70,30 @@ HERDR_FOCUS_NOTIFY_ACTIVATE_APP=kitty
 
 配置的终端 App 在前台时，你在 Herdr 中手动聚焦对应 pane 后，待处理通知会被移除。如果通知到达时 pane 已经是 active，切回该终端 App 后，通知会在数秒内移除。
 
+### 只静音一个 pane
+
+在启动后台 worker 或向它发送 prompt 之前，设置仅用于显示的 pane 元数据：
+
+```bash
+herdr pane report-metadata "$PANE_ID" \
+  --source herdr-team \
+  --token herdr-focus-notify=off
+```
+
+插件会跳过该 pane 的桌面通知。Herdr 仍会发布 agent 状态变化，因此 `herdr agent wait` 会继续唤醒 coordinator。不要给 coordinator pane 设置此 token。
+
+若要恢复通知，请使用相同的元数据来源清除 token：
+
+```bash
+herdr pane report-metadata "$PANE_ID" \
+  --source herdr-team \
+  --clear-token herdr-focus-notify
+```
+
+`0`、`false`、`no` 和 `off` 都会静音通知。如果插件无法读取 pane 元数据，它仍会发送通知。`--test` 会忽略 pane 元数据，以便始终测试完整通知流程。
+
+此 token 仅属于当前 pane 和 Herdr server。关闭 pane 会清除它，session snapshot 也不会恢复它。请在向替换或恢复的 worker pane 发送 prompt 前重新设置此 token。
+
 ## 可选设置
 
 插件一共支持六项设置，但通常只需要配置 `HERDR_FOCUS_NOTIFY_ACTIVATE_APP`，其它项都有可用的默认值。

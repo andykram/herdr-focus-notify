@@ -79,6 +79,45 @@ fn disabled_test_mode_is_quiet_even_when_notifier_config_is_bad() {
 
 #[cfg(unix)]
 #[test]
+fn pane_metadata_can_mute_a_normal_notification() {
+    let temp_dir = std::env::temp_dir().join(format!(
+        "herdr-focus-notify-test-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(&temp_dir).unwrap();
+
+    let herdr = temp_dir.join("herdr");
+    write_executable(
+        &herdr,
+        "#!/bin/sh\nif [ \"$1\" = \"pane\" ] && [ \"$2\" = \"get\" ] && [ \"$3\" = \"w1:p2\" ]; then\n  printf '%s\\n' '{\"result\":{\"pane\":{\"tokens\":{\"herdr-focus-notify\":\"off\"}}}}'\n  exit 0\nfi\nexit 1\n",
+    );
+
+    let output = binary()
+        .env("HERDR_PLUGIN_EVENT", "pane.agent_status_changed")
+        .env(
+            "HERDR_PLUGIN_EVENT_JSON",
+            r#"{"event":"pane.agent_status_changed","data":{"pane_id":"w1:p2","agent_status":"blocked","agent":"Codex"}}"#,
+        )
+        .env("HERDR_BIN_PATH", &herdr)
+        .env("HERDR_FOCUS_NOTIFY_NOTIFIER", "/definitely/missing")
+        .env("HERDR_FOCUS_NOTIFY_ENABLED", "1")
+        .env("HERDR_FOCUS_NOTIFY_STATUSES", "blocked")
+        .env_remove("HERDR_PLUGIN_CONFIG_DIR")
+        .output()
+        .unwrap();
+
+    assert!(output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(output.stderr.is_empty());
+    fs::remove_dir_all(temp_dir).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
 fn focus_event_removes_notification_for_foreground_terminal() {
     let temp_dir = std::env::temp_dir().join(format!(
         "herdr-focus-notify-test-{}-{}",
@@ -277,7 +316,7 @@ fn normal_notification_uses_herdr_explain_summary() {
     let herdr = temp_dir.join("herdr");
     write_executable(
         &herdr,
-        "#!/bin/sh\nif [ \"$2\" = \"get\" ]; then\n  printf '%s\\n' '{\"result\":{\"agent\":{\"focused\":false,\"pane_id\":\"w1:p2\"}}}'\nelif [ \"$2\" = \"explain\" ]; then\n  printf '%s\\n' '{\"state\":\"blocked\",\"matched_rule\":{\"id\":\"needs_permission\",\"evidence\":{\"contains\":[\"Do you want to allow\"],\"region_preview\":\"Do you want to allow this command?\"}}}'\nfi\n",
+        "#!/bin/sh\nif [ \"$1\" = \"pane\" ] && [ \"$2\" = \"get\" ]; then\n  exit 1\nelif [ \"$1\" = \"agent\" ] && [ \"$2\" = \"get\" ]; then\n  printf '%s\\n' '{\"result\":{\"agent\":{\"focused\":false,\"pane_id\":\"w1:p2\"}}}'\nelif [ \"$1\" = \"agent\" ] && [ \"$2\" = \"explain\" ]; then\n  printf '%s\\n' '{\"state\":\"blocked\",\"matched_rule\":{\"id\":\"needs_permission\",\"evidence\":{\"contains\":[\"Do you want to allow\"],\"region_preview\":\"Do you want to allow this command?\"}}}'\nfi\n",
     );
 
     let notifier = temp_dir.join("alerter");

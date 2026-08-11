@@ -45,6 +45,7 @@ There are no submodules, no external crates beyond serde/serde_json, and no buil
    - `--help` and `--version` print to stdout before plugin setup.
 3. **Notification decision**:
    - Only `blocked` and `done` statuses can produce notifications (they are the ones that need user action); `HERDR_FOCUS_NOTIFY_STATUSES` can only narrow that set, never extend it.
+   - A normal event is skipped when `herdr pane get <pane>` reports a false-like `herdr-focus-notify` metadata token. Metadata lookup failures preserve the notification. Test mode bypasses this check so it can validate the full pipeline.
    - The notification is skipped if the target pane is already focused **and** the frontmost macOS application belongs to the same bundle ID as the configured `ACTIVATE_APP` (see `should_skip_from_focus_and_bundles`). If either check fails, the plugin sends the notification to avoid missing a state change.
    - Recognized agent names are matched to bundled local PNG icons and passed to `alerter` with `--app-icon`.
    - For a delivered `blocked` or `done` notification, Herdr's `agent explain --json` output is converted into a short body using the matched rule and screen evidence; failures fall back to the event title.
@@ -98,7 +99,7 @@ Bundled agent icons are extracted from `@lobehub/icons-static-png` and attribute
 
 - **macOS only**: The plugin manifest declares `platforms = ["macos"]`. The binary uses AppleScript (`osascript`) and macOS-specific app/bundle APIs; it will not behave correctly on other platforms.
 - **No-event quiet path**: A normal plugin invocation without `HERDR_PLUGIN_EVENT_JSON` exits quietly with `0`. Real configuration, parsing, script, and notifier errors should surface through stderr and non-zero exit codes.
-- **Skip logic is conservative**: A notification is only suppressed when the plugin can *confirm* the pane is focused and the frontmost app matches. Any ambiguity (missing bundle ID, AppleScript failure, missing `ACTIVATE_APP`) results in a notification being sent.
+- **Skip logic is conservative**: A notification is suppressed only by an explicit false-like `herdr-focus-notify` pane token or when the plugin confirms that the pane is focused and the frontmost app matches. Metadata, focus, or app-detection ambiguity results in a notification.
 - **State directory hygiene**: Generated scripts are keyed by a hash of notification content and config. They are not automatically cleaned up; over time the state directory may accumulate scripts.
 - **`herdr-plugin.toml` is the source of truth for execution**: Herdr invokes `target/release/herdr-focus-notify` directly for events and actions, not `cargo run`. The binary must be built before the plugin action/event works.
 - **Env file parsing is custom**: `parse_env_file()` supports `KEY=value`, optional `export KEY=value`, quoted values, double-quoted escapes for common whitespace characters, and unquoted inline comments. It does not support variable interpolation.

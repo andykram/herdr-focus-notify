@@ -5,6 +5,7 @@ mod executable;
 mod explain;
 mod focus;
 mod icons;
+mod mute;
 mod notification;
 mod notifier;
 mod script;
@@ -23,6 +24,7 @@ use focus::{
     notification_decision, should_clear_notification_on_focus, test_notification,
     NotificationDecision,
 };
+use mute::pane_notifications_muted;
 use notifier::{remove_notification, resolve_notifier_bin, send_notification};
 use script::write_focus_script;
 use state::{cleanup_stale_state_files, mark_notification_cleared, reset_notification_clearance};
@@ -107,6 +109,10 @@ fn run() -> Result<(), String> {
     };
 
     if action != CliAction::Test && !status_is_enabled(&notification.status) {
+        return Ok(());
+    }
+
+    if action != CliAction::Test && pane_notifications_muted(&notification.pane_id, &herdr_bin) {
         return Ok(());
     }
 
